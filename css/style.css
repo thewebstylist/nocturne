@@ -1,0 +1,485 @@
+/* ============================================================
+   NOCTÚRNE — maison de parfum
+   ink black · amber gold · bone white — restraint is the luxury
+   ============================================================ */
+
+/* ---------- vendored fonts (fully offline) ---------- */
+@font-face { font-family: 'Cormorant Garamond'; src: url('../fonts/cormorant-garamond-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Cormorant Garamond'; src: url('../fonts/cormorant-garamond-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Cormorant Garamond'; src: url('../fonts/cormorant-garamond-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Cormorant Garamond'; src: url('../fonts/cormorant-garamond-latin-500-italic.woff2') format('woff2'); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Cormorant Garamond'; src: url('../fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Cormorant Garamond'; src: url('../fonts/cormorant-garamond-latin-600-italic.woff2') format('woff2'); font-weight: 600; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Jost'; src: url('../fonts/jost-latin-300-normal.woff2') format('woff2'); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Jost'; src: url('../fonts/jost-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+/* ---------- design tokens ----------
+   THE GOLD DUOTONE SCRIM: every photo is forced to grayscale, then
+   --scrim (a translucent gold → ink gradient, multiplied) plus a faint
+   gold "color" wash fuse any stock image into one amber-on-black set.
+   Tune the duotone here:                                              */
+:root {
+  --ink:   #0A0A0B;
+  --gold:  #C8A35C;
+  --bone:  #EDE8E0;
+  --bone-dim: rgba(237, 232, 224, 0.55);
+  --hairline: rgba(200, 163, 92, 0.28);
+
+  --serif: 'Cormorant Garamond', 'Times New Roman', Georgia, serif;
+  --sans:  'Jost', 'Helvetica Neue', Arial, sans-serif;
+
+  --scrim: linear-gradient(160deg, rgba(200,163,92,0.34) 0%, rgba(120,88,40,0.18) 45%, rgba(10,10,11,0.58) 100%);
+  --scrim-wash: rgba(200, 163, 92, 0.85);   /* blend-mode:color tint strength via alpha */
+  --plate-brightness: 1.4;                  /* lift/darken photos before tinting */
+
+  --grain-opacity: 0.075;                   /* film grain intensity (0.04 subtle – 0.12 heavy) */
+  --gutter: clamp(24px, 6vw, 120px);
+
+  /* horizontal gallery card size */
+  --card-w: clamp(280px, 30vw, 420px);
+  --card-gap: clamp(32px, 5vw, 96px);
+}
+
+/* ---------- reset-ish ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { background: var(--ink); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+body {
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* hide the native cursor only where the ring cursor exists */
+@media (hover: hover) and (pointer: fine) {
+  html.has-cursor, html.has-cursor a, html.has-cursor button { cursor: none; }
+}
+
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+
+::selection { background: rgba(200, 163, 92, 0.35); color: var(--bone); }
+
+/* ---------- shared type ---------- */
+.label {
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: clamp(0.60rem, 0.9vw, 0.72rem);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+}
+
+.amp { color: var(--gold); font-weight: 400; }
+
+/* thin gold rule that "draws in" (JS scales it from 0) */
+.gold-rule { height: 1px; background: var(--gold); width: min(180px, 30vw); transform-origin: left center; }
+
+/* ============================================================
+   FIXED CHROME — loader, grain, cursor, progress, header, canvas
+   ============================================================ */
+
+/* --- loader curtain --- */
+#loader {
+  position: fixed; inset: 0; z-index: 100;
+  background: var(--ink);
+  display: flex; align-items: flex-end;
+  will-change: transform;
+}
+.loader-inner {
+  width: 100%;
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding: clamp(20px, 4vw, 48px);
+  gap: 24px;
+}
+.loader-count {
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(3rem, 9vw, 7rem);
+  line-height: 0.9;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+.loader-label--right { text-align: right; }
+/* fail-safe boot: pure-CSS curtain lift, no JS required */
+.boot-failed #loader { transform: translateY(-101%); transition: transform 1.2s cubic-bezier(0.7, 0, 0.2, 1); }
+.boot-failed #cursor, .boot-failed #progress { display: none; }
+
+/* --- film / paper grain --- */
+#grain {
+  position: fixed; inset: -50%;
+  width: 200%; height: 200%;
+  z-index: 90; pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain-shift 1.1s steps(1) infinite;
+}
+@keyframes grain-shift {
+  0%   { transform: translate3d(0, 0, 0); }
+  12.5%{ transform: translate3d(-2.2%, -3.1%, 0); }
+  25%  { transform: translate3d(1.8%, -1.2%, 0); }
+  37.5%{ transform: translate3d(-3.0%, 2.4%, 0); }
+  50%  { transform: translate3d(2.6%, 1.6%, 0); }
+  62.5%{ transform: translate3d(-1.4%, 3.0%, 0); }
+  75%  { transform: translate3d(3.1%, -2.0%, 0); }
+  87.5%{ transform: translate3d(-2.0%, 1.0%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+/* --- cursor ring --- */
+#cursor {
+  position: fixed; top: 0; left: 0; z-index: 110;
+  width: 34px; height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1px solid rgba(237, 232, 224, 0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: border-color 0.5s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
+}
+#cursor.is-active { border-color: var(--gold); transform: scale(1.7); }
+@media (hover: none), (pointer: coarse) { #cursor { display: none; } }
+
+/* --- gold progress meter (right edge) --- */
+#progress {
+  position: fixed; right: clamp(14px, 2.4vw, 34px); top: 50%;
+  transform: translateY(-50%);
+  z-index: 80;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  pointer-events: none;
+}
+.progress-track { width: 1px; height: 34vh; background: rgba(237, 232, 224, 0.14); overflow: hidden; }
+.progress-fill { width: 100%; height: 100%; background: var(--gold); transform: scaleY(0); transform-origin: top center; }
+.progress-read {
+  font-family: var(--sans); font-weight: 300; font-size: 0.58rem;
+  letter-spacing: 0.24em; color: var(--gold);
+  writing-mode: vertical-rl;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- fixed WebGL ink canvas: lives behind .see-through sections --- */
+#ink { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+/* WebGL failure → flat-ink fallback: hide canvas, sections keep the CSS glow */
+html.no-webgl #ink { display: none; }
+
+/* --- minimal fixed header --- */
+.site-head {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: clamp(18px, 3vw, 32px) var(--gutter);
+  pointer-events: none;
+}
+.site-head__mark { font-family: var(--serif); font-size: 1.4rem; letter-spacing: 0.1em; color: var(--bone); }
+.site-head__dot { color: var(--gold); font-size: 0.7em; vertical-align: 0.25em; margin-left: 0.15em; }
+.site-head__label { font-family: var(--sans); font-weight: 300; font-size: 0.6rem; letter-spacing: 0.32em; text-transform: uppercase; color: var(--bone-dim); }
+@media (max-width: 640px) { .site-head__label:not(.site-head__label--right) { display: none; } }
+
+/* ============================================================
+   SECTIONS
+   ============================================================ */
+main { position: relative; z-index: 1; }
+/* descendant (not child) selector: ScrollTrigger's pin-spacer wraps
+   pinned sections, and they must keep their solid ink ground */
+main section, main footer { position: relative; background: var(--ink); }
+/* sections the fixed shader shows through */
+main section.see-through { background: transparent; }
+
+/* ---------- 1 · hero ---------- */
+.hero {
+  min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  padding: 0 var(--gutter);
+  gap: clamp(18px, 3vh, 34px);
+}
+.hero__brand {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(3.4rem, 14.5vw, 15rem);
+  letter-spacing: 0.06em;
+  line-height: 0.95;
+  color: var(--bone);
+  white-space: nowrap;
+}
+.hero__tagline {
+  font-family: var(--serif); font-style: italic; font-weight: 400;
+  font-size: clamp(1.1rem, 2.2vw, 1.7rem);
+  color: var(--bone-dim);
+  letter-spacing: 0.08em;
+}
+.hero__meta {
+  display: flex; gap: clamp(24px, 6vw, 80px);
+  margin-top: clamp(10px, 2vh, 24px);
+}
+.hero__hint {
+  position: absolute; bottom: clamp(20px, 4vh, 44px); left: 50%;
+  transform: translateX(-50%);
+  color: rgba(237, 232, 224, 0.35);
+}
+/* flat-ink fallback when WebGL is down: a still radial glow */
+html.no-webgl .see-through {
+  background:
+    radial-gradient(60% 50% at 50% 62%, rgba(200, 163, 92, 0.10) 0%, rgba(10, 10, 11, 0) 70%),
+    var(--ink);
+}
+
+/* ---------- 2 · marquee ---------- */
+.marquee {
+  overflow: hidden;
+  padding: clamp(48px, 10vh, 110px) 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+.marquee__track { display: flex; width: max-content; will-change: transform; }
+.marquee__seg { display: flex; align-items: center; flex-shrink: 0; padding-right: 1.2em; }
+.marquee__seg em {
+  font-family: var(--serif); font-style: italic; font-weight: 400;
+  font-size: clamp(1.8rem, 4.6vw, 4.2rem);
+  line-height: 1.1;
+  color: var(--bone);
+  white-space: nowrap;
+}
+.marquee__star { font-style: normal; color: var(--gold); font-size: 0.5em; padding: 0 1.2em; }
+
+/* ---------- 3 · the scent (pinned) ---------- */
+.scent {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center;
+  padding: 18vh var(--gutter);
+}
+.scent__glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(42% 34% at 50% 58%, rgba(200, 163, 92, 0.13) 0%, rgba(10, 10, 11, 0) 70%);
+  opacity: 0;               /* JS raises this with the shader glow; stays for no-webgl */
+}
+html.no-webgl .scent__glow { opacity: 1; }
+.scent__inner { display: flex; flex-direction: column; gap: clamp(36px, 7vh, 84px); max-width: 880px; }
+.scent__kicker { color: var(--gold); }
+.note__tier { color: var(--gold); margin-bottom: 14px; }
+.note__name {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(1.9rem, 4.6vw, 3.9rem);
+  line-height: 1.08;
+  margin-bottom: 16px;
+}
+.note__desc {
+  font-size: clamp(0.98rem, 1.5vw, 1.15rem);
+  color: var(--bone-dim);
+  max-width: 56ch; margin: 0 auto;
+}
+
+/* ---------- 4 · numbers ---------- */
+.numbers { padding: clamp(90px, 18vh, 200px) var(--gutter); }
+.numbers__grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: clamp(40px, 5vw, 80px);
+  max-width: 1400px; margin: 0 auto;
+}
+.figure { text-align: center; display: flex; flex-direction: column; gap: 18px; }
+.figure__value {
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(4rem, 8.5vw, 8.5rem);
+  line-height: 0.9;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+.figure__caption { max-width: 22ch; margin: 0 auto; line-height: 1.9; }
+@media (max-width: 900px) { .numbers__grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- 5 / 7 · editorial spreads ---------- */
+.editorial {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  gap: clamp(40px, 7vw, 130px);
+  align-items: center;
+  /* padding-based centering: the section stays full-bleed ink,
+     so the fixed shader canvas never peeks through at the sides */
+  padding: clamp(100px, 20vh, 240px) max(var(--gutter), calc((100vw - 1600px) / 2));
+}
+.editorial--flipped .editorial__text { order: 2; }
+.editorial--flipped .editorial__media { order: 1; }
+.editorial__kicker { color: var(--gold); margin-bottom: clamp(20px, 3vh, 36px); }
+.editorial__headline {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(2.2rem, 4.8vw, 4.6rem);
+  line-height: 1.12;
+  margin-bottom: clamp(24px, 4vh, 44px);
+  max-width: 16ch;
+}
+.editorial__body p {
+  font-size: clamp(0.98rem, 1.35vw, 1.14rem);
+  line-height: 1.85;
+  color: var(--bone-dim);
+  max-width: 52ch;
+}
+.editorial__body p + p { margin-top: 1.4em; }
+.editorial__body em { color: var(--bone); font-style: italic; }
+.editorial__media figcaption { margin-top: 18px; letter-spacing: 0.26em; }
+@media (max-width: 900px) {
+  .editorial { grid-template-columns: 1fr; }
+  .editorial--flipped .editorial__text { order: 1; }
+  .editorial--flipped .editorial__media { order: 2; }
+}
+
+/* ---------- GOLD-DUOTONE PLATES (all imagery) ----------
+   1. gradient fallback paints first (also shows if the img 404s)
+   2. the photo is forced grayscale + slightly darkened
+   3. ::before multiplies the gold→ink scrim over it
+   4. ::after lays a faint gold `color` blend to warm the greys     */
+.plate {
+  position: relative; overflow: hidden;
+  background: linear-gradient(160deg, #2a2115 0%, #14100a 55%, var(--ink) 100%); /* fallback */
+  transform: translateZ(0);
+}
+.plate img {
+  width: 100%; height: 100%; object-fit: cover;
+  filter: grayscale(1) contrast(1.06) brightness(var(--plate-brightness));
+}
+.plate::before {
+  content: ''; position: absolute; inset: 0;
+  background: var(--scrim);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.plate::after {
+  content: ''; position: absolute; inset: 0;
+  background: var(--scrim-wash);
+  mix-blend-mode: color;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.editorial__media .plate { aspect-ratio: 4 / 5; }
+
+/* ---------- 6 · la matière — horizontal gallery ---------- */
+.gallery { overflow: hidden; }
+.gallery__pin {
+  min-height: 100vh;
+  display: flex; flex-direction: column; justify-content: center;
+  gap: clamp(36px, 7vh, 80px);
+  padding: clamp(80px, 12vh, 140px) 0;
+}
+.gallery__head { padding: 0 var(--gutter); }
+.gallery__head .label { color: var(--gold); }
+.gallery__title {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(2rem, 4.4vw, 4.2rem);
+  margin-top: 18px;
+}
+.gallery__track {
+  display: flex; gap: var(--card-gap);
+  padding: 0 var(--gutter);
+  width: max-content;
+  will-change: transform;
+}
+.card { width: var(--card-w); flex-shrink: 0; }
+.card__plate { aspect-ratio: 3 / 4; margin-bottom: 22px; }
+.card__index { color: var(--gold); margin-bottom: 10px; }
+.card__name {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+  margin-bottom: 8px;
+}
+.card__origin { letter-spacing: 0.22em; line-height: 1.8; }
+/* mobile: vertical stack, no pin */
+@media (max-width: 768px) {
+  .gallery__pin { min-height: 0; }
+  .gallery__track { width: auto; flex-direction: column; gap: 64px; padding: 0 var(--gutter); }
+  .card { width: 100%; max-width: 440px; margin: 0 auto; }
+}
+
+/* ---------- 8 · campaign ---------- */
+.campaign {
+  position: relative;
+  min-height: 130vh;
+  display: flex; align-items: flex-end;
+}
+.campaign__plate {
+  position: absolute; inset: 0;
+  /* JS animates clip-path from a framed inset to full bleed */
+  clip-path: inset(14% 10% 14% 10%);
+}
+.campaign__plate img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.campaign__caption {
+  position: relative; z-index: 2;
+  padding: 0 var(--gutter) clamp(70px, 14vh, 150px);
+}
+.campaign__line {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(2.4rem, 6vw, 6rem);
+  line-height: 1.08;
+  max-width: 14ch;
+  text-shadow: 0 2px 40px rgba(10, 10, 11, 0.8);
+}
+.campaign__credit { margin-top: 26px; }
+
+/* ---------- 9 · press ---------- */
+.press {
+  padding: clamp(110px, 22vh, 260px) max(var(--gutter), calc((100vw - 1200px) / 2));
+  display: flex; flex-direction: column; gap: clamp(70px, 13vh, 150px);
+}
+.press__kicker { color: var(--gold); text-align: center; }
+.quote { text-align: center; }
+.quote__text {
+  font-family: var(--serif); font-style: italic; font-weight: 400;
+  font-size: clamp(1.7rem, 3.6vw, 3.4rem);
+  line-height: 1.3;
+  max-width: 26ch; margin: 0 auto;
+}
+.quote__source { display: block; margin-top: 30px; color: var(--gold); }
+.quote:nth-of-type(even) .quote__text { max-width: 22ch; }
+
+/* ---------- 10 · footer ---------- */
+.footer {
+  min-height: 90vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: clamp(40px, 8vh, 90px);
+  text-align: center;
+  padding: clamp(90px, 15vh, 160px) var(--gutter) clamp(48px, 8vh, 90px);
+  border-top: 1px solid var(--hairline);
+}
+.footer__kicker { color: var(--gold); }
+.magnetic {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: clamp(220px, 30vw, 320px); height: clamp(220px, 30vw, 320px);
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  transition: border-color 0.8s ease;
+  will-change: transform;
+}
+.magnetic:hover { border-color: var(--gold); }
+.magnetic__inner {
+  font-family: var(--serif); font-style: italic;
+  font-size: clamp(1.2rem, 2vw, 1.7rem);
+  color: var(--bone);
+  pointer-events: none;
+}
+.footer__colophon {
+  display: flex; flex-direction: column; gap: 14px;
+  opacity: 0.8;
+}
+.footer__colophon .label { letter-spacing: 0.26em; }
+
+/* ============================================================
+   REDUCED MOTION — native scroll, still frame, no grain drift
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  #grain { animation: none; }
+  #cursor { display: none; }
+  html, html a, html button { cursor: auto; }
+  .campaign__plate { clip-path: none; }
+  /* no pin: the gallery becomes a calm vertical stack at any width */
+  .gallery__pin { min-height: 0; }
+  .gallery__track { width: auto; flex-direction: column; gap: 64px; }
+  .card { width: 100%; max-width: 440px; margin: 0 auto; }
+}

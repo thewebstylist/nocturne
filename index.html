@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOCTÚRNE — Maison de Parfum · № 01</title>
+  <meta name="description" content="NOCTÚRNE — a Paris maison de parfum with a single extrait. Worn after midnight." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230A0A0B'/%3E%3Ctext x='8' y='12' font-size='11' text-anchor='middle' fill='%23C8A35C'%3E✦%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Fail-safe: if the scripts never boot (network hiccup, old browser, JS error),
+       lift the loader anyway so the site is never trapped behind a black panel. -->
+  <script>
+    window.__nocturneBooted = false;
+    setTimeout(function () {
+      if (!window.__nocturneBooted) document.documentElement.classList.add('boot-failed');
+    }, 6000);
+    window.addEventListener('error', function () {
+      if (!window.__nocturneBooted) document.documentElement.classList.add('boot-failed');
+    });
+  </script>
+</head>
+<body>
+
+  <!-- ============ INTRO LOADER (black curtain) ============ -->
+  <div id="loader" aria-hidden="true">
+    <div class="loader-inner">
+      <span class="loader-label">Maison de parfum — Paris</span>
+      <span class="loader-count" id="loader-count">000</span>
+      <span class="loader-label loader-label--right">Extrait № 01</span>
+    </div>
+  </div>
+
+  <!-- Film grain overlay -->
+  <div id="grain" aria-hidden="true"></div>
+
+  <!-- Custom cursor ring (desktop / fine pointers only) -->
+  <div id="cursor" aria-hidden="true"></div>
+
+  <!-- Gold scroll-progress meter -->
+  <div id="progress" aria-hidden="true">
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-read" id="progress-read">00</div>
+  </div>
+
+  <!-- WebGL ink — fixed behind the transparent hero + scent sections -->
+  <canvas id="ink" aria-hidden="true"></canvas>
+
+  <!-- Fixed minimal header -->
+  <header class="site-head" id="site-head">
+    <span class="site-head__mark">N<span class="site-head__dot">✦</span></span>
+    <span class="site-head__label">Maison de parfum</span>
+    <span class="site-head__label site-head__label--right">Paris — № 01</span>
+  </header>
+
+  <main id="main">
+
+    <!-- ============ 1 · HERO ============ -->
+    <section class="hero see-through" id="hero">
+      <p class="hero__over label" id="hero-over">Maison de parfum — est. 1924</p>
+      <h1 class="hero__brand" id="hero-brand">NOCTÚRNE</h1>
+      <div class="hero__rule gold-rule" id="hero-rule"></div>
+      <p class="hero__tagline" id="hero-tagline">worn after midnight</p>
+      <div class="hero__meta">
+        <span class="label" id="hero-meta-l">Extrait de parfum</span>
+        <span class="label" id="hero-meta-r">№ 01 — L'heure noire</span>
+      </div>
+      <div class="hero__hint label" id="hero-hint">Scroll slowly</div>
+    </section>
+
+    <!-- ============ 2 · VELOCITY MARQUEE ============ -->
+    <section class="marquee" aria-hidden="true">
+      <div class="marquee__track" id="marquee-track">
+        <!-- one segment; JS clones it for a seamless loop -->
+        <span class="marquee__seg">
+          <em>Extrait de Parfum</em><i class="marquee__star">✦</i>
+          <em>Worn after midnight</em><i class="marquee__star">✦</i>
+          <em>Paris</em><i class="marquee__star">✦</i>
+          <em>№ 01</em><i class="marquee__star">✦</i>
+        </span>
+      </div>
+    </section>
+
+    <!-- ============ 3 · THE SCENT — pinned note pyramid ============ -->
+    <section class="scent see-through" id="scent">
+      <!-- CSS glow: the fallback flacon-light when WebGL is unavailable -->
+      <div class="scent__glow" aria-hidden="true"></div>
+      <div class="scent__inner">
+        <p class="label scent__kicker" id="scent-kicker">La pyramide — three hours, one scent</p>
+
+        <div class="note" data-note="0">
+          <p class="note__tier label">Tête — the first hour</p>
+          <h3 class="note__name">Black Bergamot <span class="amp">·</span> Pink Pepper</h3>
+          <p class="note__desc">A cold spark against the dark. Bergamot picked at dusk on the
+            Calabrian coast and pressed before sunrise — citrus with the lights off.</p>
+        </div>
+
+        <div class="note" data-note="1">
+          <p class="note__tier label">Cœur — the hours between</p>
+          <h3 class="note__name">Smoked Iris <span class="amp">·</span> Rose de Nuit</h3>
+          <p class="note__desc">Orris root aged six years in silence, folded into a rose cut
+            before it opens. The heart does not bloom; it smoulders.</p>
+        </div>
+
+        <div class="note" data-note="2">
+          <p class="note__tier label">Fond — until morning</p>
+          <h3 class="note__name">Oud <span class="amp">·</span> Vetiver <span class="amp">·</span> Grey Amber</h3>
+          <p class="note__desc">The long shadow. Assam oud and Haitian vetiver settle into a
+            warmth that belongs to skin alone — and stays until morning asks where you were.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 4 · MAISON NUMBERS ============ -->
+    <section class="numbers" id="numbers">
+      <div class="numbers__grid">
+        <div class="figure">
+          <span class="figure__value" data-target="90">0</span>
+          <span class="figure__caption label">nights of maceration, in the dark</span>
+        </div>
+        <div class="figure">
+          <span class="figure__value" data-target="61">0</span>
+          <span class="figure__caption label">gestures by the hand of one perfumer</span>
+        </div>
+        <div class="figure">
+          <span class="figure__value" data-target="11">0</span>
+          <span class="figure__caption label">raw materials — nothing else</span>
+        </div>
+        <div class="figure">
+          <span class="figure__value" data-target="1">0</span>
+          <span class="figure__caption label">scent. There will not be another.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 5 · EDITORIAL I — L'HEURE NOIRE ============ -->
+    <section class="editorial" id="noire">
+      <div class="editorial__text">
+        <p class="label editorial__kicker">Chapitre I — L'heure noire</p>
+        <h2 class="editorial__headline reveal-lines">Some hours are not kept by clocks.</h2>
+        <div class="editorial__body">
+          <p>There is an hour that begins when the last door closes — when the city lowers its
+            voice and the light turns to smoke. <em>NOCTÚRNE № 01</em> was composed for that hour:
+            not a perfume that enters a room, but one that is discovered there. Later. Closer.
+            It does not announce. It confides.</p>
+          <p>We distil in darkness, literally. The maison's stills run only at night, when the
+            air is cooler and the oils keep their silence. What the day would burn away, the
+            night preserves.</p>
+        </div>
+      </div>
+      <figure class="editorial__media">
+        <div class="plate" data-skew>
+          <img src="img/editorial-noire.jpg" alt="Smoke rising through dark air, caught in amber light" loading="lazy" />
+        </div>
+        <figcaption class="label">Fig. I — the stills run only at night</figcaption>
+      </figure>
+    </section>
+
+    <!-- ============ 6 · SIGNATURE — LA MATIÈRE (horizontal gallery) ============ -->
+    <section class="gallery" id="matiere">
+      <div class="gallery__pin">
+        <header class="gallery__head">
+          <p class="label">Chapitre II — La matière</p>
+          <h2 class="gallery__title">Eleven materials. Five worth naming.</h2>
+        </header>
+        <div class="gallery__track" id="gallery-track">
+
+          <article class="card" data-skew>
+            <div class="card__plate plate"><img src="img/bergamot.jpg" alt="Black bergamot" loading="lazy" /></div>
+            <p class="card__index label">01 — Tête</p>
+            <h3 class="card__name">Black Bergamot</h3>
+            <p class="card__origin label">Reggio di Calabria, Italy — pressed before sunrise</p>
+          </article>
+
+          <article class="card" data-skew>
+            <div class="card__plate plate"><img src="img/iris.jpg" alt="Smoked iris" loading="lazy" /></div>
+            <p class="card__index label">02 — Cœur</p>
+            <h3 class="card__name">Smoked Iris</h3>
+            <p class="card__origin label">San Polo, Tuscany — orris aged six years</p>
+          </article>
+
+          <article class="card" data-skew>
+            <div class="card__plate plate"><img src="img/rose.jpg" alt="Rose de nuit" loading="lazy" /></div>
+            <p class="card__index label">03 — Cœur</p>
+            <h3 class="card__name">Rose de Nuit</h3>
+            <p class="card__origin label">Vallée du Dadès, Morocco — cut before it opens</p>
+          </article>
+
+          <article class="card" data-skew>
+            <div class="card__plate plate"><img src="img/oud.jpg" alt="Oud" loading="lazy" /></div>
+            <p class="card__index label">04 — Fond</p>
+            <h3 class="card__name">Oud</h3>
+            <p class="card__origin label">Assam, India — twenty-year agarwood</p>
+          </article>
+
+          <article class="card" data-skew>
+            <div class="card__plate plate"><img src="img/vetiver.jpg" alt="Vetiver" loading="lazy" /></div>
+            <p class="card__index label">05 — Fond</p>
+            <h3 class="card__name">Vetiver</h3>
+            <p class="card__origin label">Les Cayes, Haiti — roots washed, dried in shade</p>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 7 · EDITORIAL II — LA MAISON (flipped) ============ -->
+    <section class="editorial editorial--flipped" id="maison">
+      <div class="editorial__text">
+        <p class="label editorial__kicker">Chapitre III — La maison</p>
+        <h2 class="editorial__headline reveal-lines">A house with one door, kept since 1924.</h2>
+        <div class="editorial__body">
+          <p>Founded in Paris in 1924 by Henriette Vael, the maison has released exactly one
+            extrait in a hundred years. Each flacon is drawn, stopped and sealed by hand in the
+            atelier on Rue de Saintonge — sixty-one gestures, none of them hurried.</p>
+          <p>We are not discreet because it is fashionable. We are discreet because the scent
+            requires it. A maison has no chaos; it has hours.</p>
+        </div>
+      </div>
+      <figure class="editorial__media">
+        <div class="plate" data-skew>
+          <img src="img/editorial-maison.jpg" alt="Low light falling through the atelier haze" loading="lazy" />
+        </div>
+        <figcaption class="label">Fig. II — the atelier, Rue de Saintonge</figcaption>
+      </figure>
+    </section>
+
+    <!-- ============ 8 · CAMPAIGN — full-bleed reveal ============ -->
+    <section class="campaign" id="campaign">
+      <div class="campaign__plate plate" id="campaign-plate" data-skew>
+        <img src="img/campaign.jpg" alt="A warm glow blooming through ink-dark smoke" loading="lazy" />
+      </div>
+      <div class="campaign__caption" id="campaign-caption">
+        <h2 class="campaign__line reveal-lines">The dark is not empty.<br />It is dressed.</h2>
+        <p class="label campaign__credit">Campagne № 01 — photographed by candle, Paris</p>
+      </div>
+    </section>
+
+    <!-- ============ 9 · PRESS ============ -->
+    <section class="press" id="press">
+      <p class="label press__kicker">Ils en parlent — à voix basse</p>
+
+      <blockquote class="quote">
+        <p class="quote__text reveal-lines">“The rare perfume that understands silence — one
+          drop, and the evening leans closer.”</p>
+        <cite class="quote__source label">Revue de la Nuit — Paris</cite>
+      </blockquote>
+
+      <blockquote class="quote">
+        <p class="quote__text reveal-lines">“Nocturne does not announce you. It remembers you.”</p>
+        <cite class="quote__source label">The Midnight Papers — London</cite>
+      </blockquote>
+
+      <blockquote class="quote">
+        <p class="quote__text reveal-lines">“Proof that restraint, worn properly, is the loudest
+          thing in the room.”</p>
+        <cite class="quote__source label">L'Obscur — № 44</cite>
+      </blockquote>
+    </section>
+
+    <!-- ============ 10 · FOOTER ============ -->
+    <footer class="footer" id="footer">
+      <p class="label footer__kicker">Le rendez-vous</p>
+      <a class="magnetic" id="magnetic-btn" href="#hero" data-cursor>
+        <span class="magnetic__inner">Discover the scent</span>
+      </a>
+      <div class="footer__colophon">
+        <span class="label">NOCTÚRNE — 3 Rue de Saintonge, Paris III<sup>e</sup></span>
+        <span class="label">№ 01 — Extrait de parfum · 50 ml</span>
+        <span class="label">Est. 1924 — one door, one scent</span>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- Vendored libraries — classic globals first, then the ES-module entry -->
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/ScrollTrigger.min.js"></script>
+  <script src="vendor/SplitText.min.js"></script>
+  <script src="vendor/lenis.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
